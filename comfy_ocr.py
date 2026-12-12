@@ -1,8 +1,8 @@
 from functools import cache
 
-import cv2
 import numpy as np
 
+from .comfy_inpaint import cv2
 from .model_paths import model_path, require_model_file
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -14,7 +14,11 @@ def _detector_session():
     try:
         import onnxruntime
     except ImportError as error:
-        raise RuntimeError("Automatic text detection requires onnxruntime in the ComfyUI environment.") from error
+        raise RuntimeError(
+            "[VSRRemoveSubtitles] detection=auto 需要目标环境提供 onnxruntime 模块。"
+            "请在构建 ComfyUI 镜像时通过本地 wheel 预装 onnxruntime 或 onnxruntime-gpu。"
+            "若要使用矩形遮罩，请在节点中选择 detection=rectangle。"
+        ) from error
 
     path = require_model_file(
         model_path("V4", "ch_det_fast", "inference.onnx"),

@@ -4,10 +4,17 @@ import shutil
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-import cv2
+try:
+    import cv2
+except ImportError as error:
+    raise RuntimeError(
+        "[Video Subtitle Remover] 缺少 cv2。请在构建 ComfyUI 镜像时通过本地 wheel "
+        "预装 opencv-python-headless（或使用镜像已有的 opencv-python）。"
+    ) from error
 import numpy as np
 import torch
 
+from ._offline_memory import check_allocation, tensor_bytes
 from .backend.inpaint.opencv_inpaint import OpenCVInpaint
 from .model_paths import MODELS_DIR_ENV, model_path, require_model_file
 
@@ -32,7 +39,9 @@ def _lama_model_path():
                 if not part.is_file() or part.stat().st_size != size:
                     raise FileNotFoundError(
                         f"Missing or incomplete LaMa model part: {part}. "
-                        f"Set {MODELS_DIR_ENV} to the model repository directory."
+                        f"Set {MODELS_DIR_ENV} to the root of the pinned model repository, "
+                        f"for example {MODELS_DIR_ENV}=/opt/comfyui/models/video-subtitle-remover-models. "
+                        "Check the asset against MANIFEST.sha256."
                     )
                 with part.open("rb") as stream:
                     shutil.copyfileobj(stream, merged)
@@ -117,13 +126,27 @@ def inpaint_frames(images, masks, method, progress=None):
         chunk_masks = masks[start:end]
         x, y, mask_width, mask_height = cv2.boundingRect(np.bitwise_or.reduce(chunk_masks))
         if mask_width and mask_height:
-            if inpainter is None:
-                inpainter = _load_inpainter(method)
-                result = images.clone()
+            first_region = inpainter is None
             rows = slice(max(0, y - margin), min(height, y + mask_height + margin))
             columns = slice(max(0, x - margin), min(width, x + mask_width + margin))
             cropped_images = images[start:end, rows, columns]
             cropped_masks = chunk_masks[:, rows, columns]
+            # RGB conversion can hold several float32 intermediate arrays at the same time.
+            pixels = cropped_masks.size
+            crop_bytes = pixels * 64
+            clone_bytes = tensor_bytes(images) if first_region else 0
+            if images.device.type == "cpu":
+                check_allocation(crop_bytes + clone_bytes, "cpu", "Preparing VSR image batch")
+            else:
+                check_allocation(crop_bytes, "cpu", "Preparing VSR host work buffers")
+                check_allocation(
+                    clone_bytes + pixels * (images.element_size() * 6 + 1),
+                    images.device,
+                    "Preparing VSR device buffers",
+                )
+            if first_region:
+                inpainter = _load_inpainter(method)
+                result = images.clone()
             if method == "STTN":
                 restored = _sttn_frames(inpainter, cropped_images, cropped_masks)
             else:

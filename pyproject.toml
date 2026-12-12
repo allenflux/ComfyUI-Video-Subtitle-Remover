@@ -1,0 +1,12 @@
+[project]
+name = "comfyui-video-subtitle-remover"
+version = "1.0.2"
+description = "Remove burned-in subtitles and watermarks from ComfyUI image batches."
+license = { file = "LICENSE" }
+
+[project.urls]
+Repository = "https://github.com/allenflux/ComfyUI-Video-Subtitle-Remover"
+
+[tool.comfy]
+PublisherId = "thirdparty"
+DisplayName = "ComfyUI Video Subtitle Remover"

@@ -32,6 +32,9 @@ def _rectangle(image_width, image_height, x, y, width, height):
 
 
 def _rectangle_mask(image_shape, rectangle):
+    from ._offline_memory import check_allocation
+
+    check_allocation(math.prod(image_shape), "cpu", "Preparing VSR rectangle mask")
     mask = np.zeros((1, *image_shape), dtype=np.uint8)
     rows, columns = rectangle
     mask[0, rows, columns] = 255
@@ -72,6 +75,10 @@ class VSRRemoveWatermark:
                     f"MASK must match the image size ({image_width}x{image_height}) "
                     f"and contain 1 mask or {frame_count} masks."
                 )
+            from ._offline_memory import check_allocation
+
+            check_allocation(mask.numel(), mask.device, "Thresholding VSR watermark mask")
+            check_allocation(mask.numel() * 3, "cpu", "Copying VSR watermark mask")
             masks = (mask > 0.5).cpu().numpy().astype(np.uint8) * 255
         return (inpaint_frames(images, masks, method),)
 
@@ -98,6 +105,7 @@ class VSRRemoveSubtitles:
     def remove(self, images, method, detection, x, y, width, height, padding):
         from comfy.model_management import throw_exception_if_processing_interrupted
         from comfy.utils import ProgressBar
+        from ._offline_memory import check_allocation
         from .comfy_inpaint import bgr_frame, inpaint_frames
 
         frame_count, image_height, image_width = _image_shape(images)
@@ -105,8 +113,11 @@ class VSRRemoveSubtitles:
         if detection == "auto":
             from .comfy_ocr import detect_text_mask
 
-            masks = np.zeros((frame_count, image_height, image_width), dtype=np.uint8)
             rows, columns = rectangle
+            crop_pixels = (rows.stop - rows.start) * (columns.stop - columns.start)
+            mask_bytes = frame_count * image_height * image_width
+            check_allocation(mask_bytes + crop_pixels * 64, "cpu", "Preparing VSR OCR inputs")
+            masks = np.zeros((frame_count, image_height, image_width), dtype=np.uint8)
             progress = ProgressBar(frame_count * 2)
             for index, image in enumerate(images):
                 throw_exception_if_processing_interrupted()
@@ -117,5 +128,6 @@ class VSRRemoveSubtitles:
             progress = ProgressBar(frame_count)
 
         result = inpaint_frames(images, masks, method, progress)
+        check_allocation(masks.size * 4, "cpu", "Preparing VSR output mask")
         mask_output = torch.from_numpy(masks).float().div_(255)
         return result, mask_output.expand(frame_count, -1, -1)

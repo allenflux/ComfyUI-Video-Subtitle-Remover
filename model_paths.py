@@ -24,6 +24,8 @@ def require_model_file(path, description):
         raise FileNotFoundError(
             f"Missing {description}: {path}. "
             f"Set {MODELS_DIR_ENV} to the model repository directory "
-            f"(default: {DEFAULT_MODELS_DIR})."
+            f"(default: {DEFAULT_MODELS_DIR}, example: "
+            f"{MODELS_DIR_ENV}=/opt/comfyui/models/video-subtitle-remover-models). "
+            "Prepare the pinned model files as described in README.md and mount the directory locally."
         )
     return path
