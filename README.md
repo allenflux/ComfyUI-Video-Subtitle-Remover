@@ -1,25 +1,20 @@
-# Video Subtitle Remover
+<h1 align="center"><img width="100%" src="docs-cn/art/header.svg" alt="Video Subtitle Remover · 去除画面中的硬字幕并修复背景"></h1>
+
+<p align="center"><a href="#catalog"><img src="docs-cn/art/catalog.svg" alt="节点索引" width="144"></a>　<a href="#install"><img src="docs-cn/art/setup.svg" alt="安装指南" width="144"></a>　<a href="https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/101-opencv-inpaint.json"><img src="docs-cn/art/example.svg" alt="示例工作流" width="144"></a></p>
 
 针对画面中的硬字幕和水印分别提供视频修复入口。按目标选择对应节点，指定处理范围后再检查文字边缘和运动背景的连续性。
 
-[节点索引](#catalog)　·　[示例工作流 ↗](https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/101-opencv-inpaint.json)　·　[打包说明](PACKAGING.md)　·　[许可协议](LICENSE)　·　[原版说明](#original)
-
 ## 使用示例
 
-```mermaid
-flowchart LR
-    A["载入带字幕的视频帧"] --> B["框定字幕所在区域"] --> C["选择修复方法"] --> D["预览遮罩和修复帧"]
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style B fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style C fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style D fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![载入带字幕的视频帧 → 框定字幕所在区域 → 选择修复方法 → 预览遮罩和修复帧](docs-cn/art/workflow.svg)
+
+<a name="install"></a>
 
 ## 安装与定位
 
 接口参考版本 **1.0.3**　·　**2** 个节点　·　部署基线 **Linux x86_64 / Python 3.12 / ComfyUI 0.48.1**
 
-在已配置对应 Registry 的 ComfyUI 环境中，使用以下命令安装指定版本。`--no-deps` 会跳过依赖安装，运行时使用镜像和包内提供的依赖。
+配置好对应的 Registry 后，执行以下命令。`--no-deps` 会跳过依赖安装，运行时使用镜像和包内提供的依赖。
 
 ```bash
 comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps --exit-on-fail
@@ -31,7 +26,7 @@ comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps -
 
 ## 节点索引
 
-点击节点名查看接线图。蓝色表示必填项，橙色表示可选项，绿色表示输出。`COMBO` 表示下拉选择。端口较多时，图中每组展示前四项，完整顺序见图下方的表格。
+点击节点名查看接线图。实线表示必填输入或输出，虚线表示可选输入。`COMBO` 表示下拉选择。端口较多时，图中每组展示前四项，完整顺序见图下方的表格。
 
 | 节点接线图 | 工作流 class_type | 必填 / 可选 | 输出类型 |
 |:---|:---|---:|:---|
@@ -44,15 +39,7 @@ comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps -
 
 工作流标识 `VSRRemoveSubtitles`　·　菜单 `video/video-subtitle-remover`
 
-```mermaid
-flowchart LR
-    N["VSR Remove Subtitles"]
-    A["images · IMAGE<br/>method · COMBO<br/>detection · COMBO<br/>x · FLOAT<br/>另有 4 项"] -->|必填| N
-    N -->|输出| Z["images · IMAGE<br/>mask · MASK"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![VSR Remove Subtitles · 接线图](docs-cn/art/node-001.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -73,17 +60,7 @@ flowchart LR
 
 工作流标识 `VSRRemoveWatermark`　·　菜单 `video/video-subtitle-remover`
 
-```mermaid
-flowchart LR
-    N["VSR Remove Watermark"]
-    A["images · IMAGE<br/>method · COMBO<br/>x · FLOAT<br/>y · FLOAT<br/>另有 2 项"] -->|必填| N
-    B["mask · MASK"] -->|可选| N
-    N -->|输出| Z["images · IMAGE"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style B fill:#fef3c7,stroke:#d97706,color:#78350f
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![VSR Remove Watermark · 接线图](docs-cn/art/node-002.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -95,6 +72,10 @@ flowchart LR
 | 必填 | `height` | `FLOAT` | 0.0 ～ 1.0 |
 | 可选 | `mask` | `MASK` | 遮罩 |
 | 输出 1 | `images` | `IMAGE` | 图像批次 |
+
+## 参考资料
+
+[打包说明](PACKAGING.md)　 / 　[许可协议](LICENSE)　 / 　[原版说明](#original)
 
 <a name="original"></a>
 
