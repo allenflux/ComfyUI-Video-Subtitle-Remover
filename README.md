@@ -1,41 +1,85 @@
-<h1 align="center"><img width="100%" src="docs-cn/art/header.svg" alt="Video Subtitle Remover · 去除画面中的硬字幕并修复背景"></h1>
+# Video Subtitle Remover
 
-<p align="center"><a href="#catalog"><img src="docs-cn/art/catalog.svg" alt="节点索引" width="144"></a>　<a href="#install"><img src="docs-cn/art/setup.svg" alt="安装指南" width="144"></a>　<a href="https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/101-opencv-inpaint.json"><img src="docs-cn/art/example.svg" alt="示例工作流" width="144"></a></p>
+简体中文 · [English](README.en.md)
 
-针对画面中的硬字幕和水印分别提供视频修复入口。按目标选择对应节点，指定处理范围后再检查文字边缘和运动背景的连续性。
+## 简介
 
-## 使用示例
+针对画面中的硬字幕和水印分别提供视频修复入口。
 
-![载入带字幕的视频帧 → 框定字幕所在区域 → 选择修复方法 → 预览遮罩和修复帧](docs-cn/art/workflow.svg)
+**主要功能**
+
+- 通过 `padding` 扩大硬字幕的修复范围
+- 同时输出修复画面和对应蒙版
+- 可用自定义蒙版或矩形框指定水印区域
+
+<details>
+<summary>常用参数的可选值</summary>
+
+- [VSR Remove Subtitles](#node-1) · `method`  
+  `LaMa` · `STTN` · `OpenCV`
+
+</details>
+
+<a name="catalog"></a>
+
+[查看全部 2 个节点及接线图](#ports)
+
+## 示例
+
+<details>
+<summary>去除视频中的硬字幕</summary>
+
+为硬字幕和水印分别选择修复节点，先用短片预览遮罩范围。遇到背景移动的镜头，重点检查文字边缘和相邻帧的纹理衔接。
+
+相关节点　[VSR Remove Subtitles](#node-1)
+
+![去除视频中的硬字幕](docs-cn/art/workflow.svg)
+
+![VSR Remove Subtitles 接线图](docs-cn/art/node-001.svg)
+
+</details>
+
+<details>
+<summary>修复矩形字幕区域</summary>
+
+使用 `OpenCV` 修复矩形区域，将相对坐标和宽高都设为 `0.25`，额外留出 `2` 像素边距。
+
+示例节点　[VSR Remove Subtitles](#node-1)
+
+![修复矩形字幕区域](docs-cn/art/node-001.svg)
+
+</details>
+
+## ComfyUI 工作流
+
+[修复矩形字幕区域 · API JSON](https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/101-opencv-inpaint.json)
+
+预览图尺寸应为 `96 × 64` 像素。
+
+[用 LaMa 修复字幕遮挡区域 · JSON](workflows/text_watermark_removal.json) · [分区处理字幕和角标 · JSON](workflows/video_cleanup.json)
 
 <a name="install"></a>
 
-## 安装与定位
+## 安装
 
-接口参考版本 **1.0.3**　·　**2** 个节点　·　部署基线 **Linux x86_64 / Python 3.12 / ComfyUI 0.48.1**
-
-配置好对应的 Registry 后，执行以下命令。`--no-deps` 会跳过依赖安装，运行时使用镜像和包内提供的依赖。
+先安装 [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 和 `comfy-cli`，将 CLI 指向提供此版本的 Registry。
 
 ```bash
 comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps --exit-on-fail
 ```
 
-重启 ComfyUI 后，在画布上双击并搜索 **VSR Remove Subtitles**。导入 API 工作流时，用下表中的 `class_type` 核对节点标识。
+`--no-deps` 会跳过依赖安装，运行时使用镜像和包中已有的依赖。重启 ComfyUI 后，双击画布搜索 `VSR Remove Subtitles`。
 
-<a name="catalog"></a>
+参考环境为 Linux x86_64、Python 3.12 和 ComfyUI 0.48.1。
 
-## 节点索引
+<a name="ports"></a>
 
-点击节点名查看接线图。实线表示必填输入或输出，虚线表示可选输入。`COMBO` 表示下拉选择。端口较多时，图中每组展示前四项，完整顺序见图下方的表格。
-
-| 节点接线图 | 工作流 class_type | 必填 / 可选 | 输出类型 |
-|:---|:---|---:|:---|
-| [VSR Remove Subtitles](#node-1) | `VSRRemoveSubtitles` | 8 / 0 | `IMAGE` · `MASK` |
-| [VSR Remove Watermark](#node-2) | `VSRRemoveWatermark` | 6 / 1 | `IMAGE` |
+## 参数与接线图
 
 <a name="node-1"></a>
 
-### VSR Remove Subtitles
+<details>
+<summary>VSR Remove Subtitles</summary>
 
 工作流标识 `VSRRemoveSubtitles`　·　菜单 `video/video-subtitle-remover`
 
@@ -54,9 +98,12 @@ comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps -
 | 输出 1 | `images` | `IMAGE` | 图像批次 |
 | 输出 2 | `mask` | `MASK` | 遮罩 |
 
+</details>
+
 <a name="node-2"></a>
 
-### VSR Remove Watermark
+<details>
+<summary>VSR Remove Watermark</summary>
 
 工作流标识 `VSRRemoveWatermark`　·　菜单 `video/video-subtitle-remover`
 
@@ -73,13 +120,13 @@ comfy node install comfyui-video-subtitle-remover@1.0.3 --mode local --no-deps -
 | 可选 | `mask` | `MASK` | 遮罩 |
 | 输出 1 | `images` | `IMAGE` | 图像批次 |
 
-## 参考资料
+</details>
 
-[打包说明](PACKAGING.md)　 / 　[许可协议](LICENSE)　 / 　[原版说明](#original)
+---
+
+[打包说明](PACKAGING.md) · [许可协议](LICENSE)
 
 <a name="original"></a>
-
-## 原版说明
 
 <details>
 <summary>展开查看原有文档、来源与版本说明</summary>
